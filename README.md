@@ -1,6 +1,6 @@
 # 🌎 ¿Por qué en unos países se vive más que en otros?
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](PEGAR_AQUI_URL_DE_STREAMLIT)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://esperanza-vida-davi.streamlit.app)
 
 Dashboard interactivo sobre la **esperanza de vida en 193 países entre 2000 y 2015**, construido con Python y Streamlit a partir del análisis exploratorio de datos (EDA) de la Tarea 3 del curso *Programación para el análisis de datos* (UNAD).
 
@@ -14,7 +14,7 @@ El dashboard **no es un análisis nuevo**: presenta los mismos datos, la misma p
 
 ## Dashboard publicado
 
-👉 **[Ver el dashboard en Streamlit Community Cloud](PEGAR_AQUI_URL_DE_STREAMLIT)**
+👉 **[Ver el dashboard en Streamlit Community Cloud](https://esperanza-vida-davi.streamlit.app)**
 
 ![Captura del dashboard](img/dashboard.png)
 
