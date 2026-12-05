@@ -421,7 +421,9 @@ with tab_hall:
         "y los países en desarrollo un poco más (+5 años frente a +4). Aun así, en 2015 los países en "
         "desarrollo todavía no llegaban al nivel que los desarrollados ya tenían en el año 2000.\n"
         "- **Donde la gente estudia más, también vive más.** Los países con más años de estudio y "
-        "mejores ingresos tienden a tener esperanza de vida más alta y menos muertes de adultos.\n"
+        "mejores ingresos tienden a tener una esperanza de vida más alta y menos muertes de adultos: "
+        "en los países con más años de estudio, la esperanza de vida típica es de 77 años, frente a 61 "
+        "en los países con menos estudio.\n"
         "- **El VIH rompe la regla.** Países como Suazilandia, Lesoto o Zimbabue viven muchos menos "
         "años de lo que correspondería a su nivel de ingresos."
     )
