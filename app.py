@@ -62,7 +62,29 @@ def cargar_datos(ruta: str = "life_expectancy.csv") -> pd.DataFrame:
     return df
 
 
-df = cargar_datos()
+try:
+    df = cargar_datos()
+except FileNotFoundError:
+    st.error("No se encontró el archivo `life_expectancy.csv`. Debe estar en la misma carpeta que `app.py`.")
+    st.stop()
+
+# Límites de los filtros (se calculan una sola vez)
+ANIO_MIN, ANIO_MAX = int(df["Year"].min()), int(df["Year"].max())
+VIDA_MIN = float(np.floor(df["Life expectancy"].min()))
+VIDA_MAX = float(np.ceil(df["Life expectancy"].max()))
+
+
+def restablecer_filtros():
+    """Devuelve todos los filtros a su valor inicial (sugerencia aceptada de la revisión T4-B)."""
+    st.session_state["f_grupos"] = ORDEN_GRUPOS
+    st.session_state["f_anios"] = (ANIO_MIN, ANIO_MAX)
+    st.session_state["f_vida"] = (VIDA_MIN, VIDA_MAX)
+
+
+# Valores iniciales de los filtros (una sola fuente: st.session_state)
+if "f_grupos" not in st.session_state:
+    restablecer_filtros()
+
 
 # -----------------------------------------------------------------------------
 # 2. Sidebar: filtros interactivos
@@ -74,26 +96,27 @@ with st.sidebar:
     grupos = st.multiselect(
         "Tipo de país",
         options=ORDEN_GRUPOS,
-        default=ORDEN_GRUPOS,
         help="Clasificación de la OMS: país desarrollado o en desarrollo.",
+        key="f_grupos",
     )
 
-    anio_min, anio_max = int(df["Year"].min()), int(df["Year"].max())
     rango_anios = st.slider(
         "Periodo (años)",
-        min_value=anio_min,
-        max_value=anio_max,
-        value=(anio_min, anio_max),
+        min_value=ANIO_MIN,
+        max_value=ANIO_MAX,
+        key="f_anios",
     )
 
     rango_vida = st.slider(
         "Esperanza de vida (años)",
-        min_value=float(np.floor(df["Life expectancy"].min())),
-        max_value=float(np.ceil(df["Life expectancy"].max())),
-        value=(float(np.floor(df["Life expectancy"].min())), float(np.ceil(df["Life expectancy"].max()))),
+        min_value=VIDA_MIN,
+        max_value=VIDA_MAX,
         step=1.0,
         help="Útil para concentrarse, por ejemplo, en los países con esperanza de vida más baja.",
+        key="f_vida",
     )
+
+    st.button("↺ Restablecer filtros", on_click=restablecer_filtros, width="stretch")
 
     st.divider()
     st.markdown(
@@ -167,7 +190,7 @@ with tab_exp:
         )
         .round(1)
     )
-    st.dataframe(resumen, use_container_width=True)
+    st.dataframe(resumen, width="stretch")
 
     # Tabla filtrable
     st.markdown("**Datos filtrados**")
@@ -177,18 +200,21 @@ with tab_exp:
         "Grupo": "Tipo de país",
         "Life expectancy": "Esperanza de vida (años)",
         "Schooling": "Años de estudio",
-        "Income composition of resources": "Índice de ingresos (0–1)",
+        "Income composition of resources": "Índice de ingresos y bienestar (0 a 1)",
         "Adult Mortality": "Mortalidad adulta (por 1.000)",
         "HIV/AIDS": "VIH/SIDA",
         "GDP": "PIB per cápita (USD)",
     }
-    buscar = st.text_input("Buscar país (en inglés, por ejemplo: Colombia, Brazil, Spain)", "")
+    buscar = st.text_input(
+        "Buscar país (nombre en inglés, como aparece en los datos de la OMS; por ejemplo: Colombia, Brazil, Germany)",
+        "",
+    )
     tabla = df_f[list(columnas_tabla)].rename(columns=columnas_tabla)
     if buscar:
         tabla = tabla[tabla["País"].str.contains(buscar, case=False, na=False)]
     st.dataframe(
         tabla.sort_values(["País", "Año"]),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         height=350,
     )
@@ -267,7 +293,8 @@ with tab_vis:
         fuerza = "fuerte" if abs(r) >= 0.7 else "moderada" if abs(r) >= 0.4 else "débil"
         st.caption(
             f"Con los filtros actuales, las dos variables **{direccion}** y la relación es **{fuerza}** "
-            f"(r = {r:.2f}). Que dos cosas vayan juntas no significa que una cause la otra."
+            f"(r = {r:.2f}; este número va de −1 a 1, y cuanto más cerca de 1 o de −1, más fuerte es la relación). "
+            "Que dos cosas vayan juntas no significa que una cause la otra."
         )
 
     # --- Gráficos 4 y 5: violín por nivel de estudio (3.5) y gráfico combinado PIB–VIH (3.8) ---
@@ -276,7 +303,7 @@ with tab_vis:
 
     with col_c:
         datos_v = df_f.dropna(subset=["Nivel de estudio"])
-        fig, ax = plt.subplots(figsize=(7, 5.2))
+        fig, ax = plt.subplots(figsize=(7, 5))
         sns.violinplot(data=datos_v, x="Nivel de estudio", y="Life expectancy", hue="Nivel de estudio",
                        palette="Blues", inner="quartile", cut=0, legend=False, ax=ax)
         ax.set_title("Esperanza de vida según el nivel de estudio del país", fontsize=13)
@@ -293,7 +320,7 @@ with tab_vis:
             .mean().reset_index().dropna()
         )
         promedio_pais = promedio_pais[promedio_pais["GDP"] > 0]
-        fig, ax = plt.subplots(figsize=(7, 5.2))
+        fig, ax = plt.subplots(figsize=(7, 5))
         if not promedio_pais.empty:
             sns.scatterplot(data=promedio_pais, x="GDP", y="Life expectancy", hue="Grupo",
                             hue_order=grupos, size="HIV/AIDS", sizes=(15, 500), palette=paleta,
@@ -302,7 +329,7 @@ with tab_vis:
             for _, fila in promedio_pais.nlargest(4, "HIV/AIDS").iterrows():
                 ax.annotate(fila["Country"], (fila["GDP"], fila["Life expectancy"]),
                             xytext=(6, -4), textcoords="offset points", fontsize=8)
-            ax.legend(fontsize=7, title_fontsize=8, loc="lower right")
+            ax.legend(fontsize=7, title_fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False)
         ax.set_title("Riqueza, VIH y años de vida (un punto por país)", fontsize=13)
         ax.set_xlabel("PIB per cápita (USD, escala logarítmica)")
         ax.set_ylabel("Esperanza de vida promedio (años)")
